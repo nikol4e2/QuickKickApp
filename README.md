@@ -37,7 +37,6 @@ It was developed specifically for organizing and supporting the **Memorial Futsa
 - Mobile-friendly layout (planned)  
 
 ### 🛠️ Planned & Advanced
-- Authentication and user roles (admin, viewer)  
 - Graphical dashboards for quick performance insights  
 - CI/CD integration with GitHub Actions  
 - Future UI improvements  
