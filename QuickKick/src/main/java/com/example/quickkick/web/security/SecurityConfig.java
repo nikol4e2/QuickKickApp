@@ -38,6 +38,7 @@ public class SecurityConfig {
                         auth.requestMatchers("/api/users/login").permitAll()
                                 .requestMatchers("/api/users/register").permitAll()
                                 .requestMatchers("/api/**").permitAll()
+                                .requestMatchers("/ws/**").permitAll()
                                 .anyRequest().authenticated()
                         )
                 //.httpBasic(Customizer.withDefaults())

@@ -9,6 +9,7 @@ import com.example.quickkick.web.model.exceptions.MatchNotFoundException;
 import com.example.quickkick.web.repository.PlayingMatchRepository;
 import com.example.quickkick.web.service.MatchService;
 import com.example.quickkick.web.service.PlayingMatchService;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -19,12 +20,13 @@ public class PlayingMatchServiceImpl implements PlayingMatchService {
 
     private final PlayingMatchRepository playingMatchRepository;
     private final MatchService matchService;
+    private final SimpMessagingTemplate messagingTemplate;
 
-    public PlayingMatchServiceImpl(PlayingMatchRepository playingMatchRepository, MatchService matchService) {
+    public PlayingMatchServiceImpl(PlayingMatchRepository playingMatchRepository, MatchService matchService, SimpMessagingTemplate messagingTemplate) {
         this.playingMatchRepository = playingMatchRepository;
         this.matchService = matchService;
+        this.messagingTemplate = messagingTemplate;
     }
-
 
     @Override
     public Optional<PlayingMatch> getPlayingMatch(Long playingMatchId) {
@@ -56,6 +58,7 @@ public class PlayingMatchServiceImpl implements PlayingMatchService {
         if(playingMatch.isPresent()) {
             this.matchService.changeMatchStatus(playingMatch.get().getMatch().getId(), MatchStatus.PLAYING);
             playingMatch.get().setStatus(PlayingMatchStatus.PLAYING);
+            broadcastUpdate(playingMatch.get());
             playingMatchRepository.save(playingMatch.get());
             return playingMatch.get();
         }else throw new MatchNotFoundException();
@@ -66,6 +69,7 @@ public class PlayingMatchServiceImpl implements PlayingMatchService {
         Optional<PlayingMatch> playingMatch=this.playingMatchRepository.findById(playingMatchId);
         if(playingMatch.isPresent()) {
             playingMatch.get().setTimer(minutes);
+            broadcastUpdate(playingMatch.get());
             this.playingMatchRepository.save(playingMatch.get());
 
         }
@@ -78,6 +82,7 @@ public class PlayingMatchServiceImpl implements PlayingMatchService {
         {
             playingMatch.get().setTimer(playingMatch.get().getTimer()+minutes);
             this.playingMatchRepository.save(playingMatch.get());
+            broadcastUpdate(playingMatch.get());
         }
     }
 
@@ -88,6 +93,7 @@ public class PlayingMatchServiceImpl implements PlayingMatchService {
         {
             playingMatch.get().setTimer(playingMatch.get().getTimer()-minutes);
             this.playingMatchRepository.save(playingMatch.get());
+            broadcastUpdate(playingMatch.get());
         }
     }
 
@@ -102,6 +108,7 @@ public class PlayingMatchServiceImpl implements PlayingMatchService {
             {
                 playingMatch.get().setGoalsTeam2(playingMatch.get().getGoalsTeam2()+1);
             }
+            broadcastUpdate(playingMatch.get());
             playingMatchRepository.save(playingMatch.get());
 
         }
@@ -119,6 +126,7 @@ public class PlayingMatchServiceImpl implements PlayingMatchService {
                 playingMatch.get().setGoalsTeam2(playingMatch.get().getGoalsTeam2()-1);
             }
             playingMatchRepository.save(playingMatch.get());
+            broadcastUpdate(playingMatch.get());
 
         }
     }
@@ -135,6 +143,7 @@ public class PlayingMatchServiceImpl implements PlayingMatchService {
                 playingMatch.get().setFaulsTeam2(playingMatch.get().getFaulsTeam2()+1);
             }
             playingMatchRepository.save(playingMatch.get());
+            broadcastUpdate(playingMatch.get());
 
         }
     }
@@ -151,6 +160,7 @@ public class PlayingMatchServiceImpl implements PlayingMatchService {
                 playingMatch.get().setFaulsTeam2(playingMatch.get().getFaulsTeam2()-1);
             }
             playingMatchRepository.save(playingMatch.get());
+            broadcastUpdate(playingMatch.get());
 
         }
     }
@@ -165,6 +175,7 @@ public class PlayingMatchServiceImpl implements PlayingMatchService {
         playingMatch.setTimer(playingMatch.getMinutesForHalfTime());
 
         playingMatchRepository.save(playingMatch);
+        broadcastUpdate(playingMatch);
     }
 
     @Override
@@ -178,6 +189,7 @@ public class PlayingMatchServiceImpl implements PlayingMatchService {
             playingMatch.setStatus(PlayingMatchStatus.TEAM_TIMEOUT);
         }
         this.playingMatchRepository.save(playingMatch);
+        broadcastUpdate(playingMatch);
     }
 
     @Override
@@ -186,6 +198,7 @@ public class PlayingMatchServiceImpl implements PlayingMatchService {
                 .orElseThrow(MatchNotFoundException::new);
             playingMatch.setStatus(PlayingMatchStatus.PLAYING);
         this.playingMatchRepository.save(playingMatch);
+        broadcastUpdate(playingMatch);
     }
 
     @Override
@@ -207,12 +220,22 @@ public class PlayingMatchServiceImpl implements PlayingMatchService {
         PlayingMatch playingMatch=this.getPlayingMatchByMatchId(matchId).orElseThrow(MatchNotFoundException::new);
         playingMatch.setStatus(PlayingMatchStatus.FINISHED);
         this.playingMatchRepository.save(playingMatch);
+        broadcastUpdate(playingMatch);
     }
 
     @Override
     public void deletePlayingMatch(Long playingMatchId) {
         playingMatchRepository.findById(playingMatchId).ifPresent(playingMatchRepository::delete);
 
+    }
+
+    private void broadcastUpdate(PlayingMatch playingMatch) {
+        try {
+            messagingTemplate.convertAndSend("/topic/playing-matches/" + playingMatch.getId(), playingMatch);
+        } catch (Exception e) {
+            System.err.println("=== WS ERROR ===");
+            e.printStackTrace();
+        }
     }
 }
 
