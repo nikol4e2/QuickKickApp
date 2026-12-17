@@ -1,54 +1,65 @@
-# QuickKick
+# QuickKick ⚽
 
-**QuickKick** is a web application designed to manage and follow futsal matches in real-time. It allows users to create and manage teams and matches, track live scores, configure match settings, and separate control and display functionality for better real-time monitoring.  
-It was developed specifically for organizing and supporting the **Memorial Futsal Tournament "Andrej Mitev"**, providing an efficient digital platform to streamline match logistics and enhance the spectator experience.
+**QuickKick** is a full-stack web application designed to manage and follow futsal matches in real time. It allows organizers to manage teams, schedules, and live scores while separating local scorer-table controls from public real-time broadcasting.
+
+It was developed specifically for the **Memorial Futsal Tournament "Andrej Mitev"**, serving **2,300+ visitors** and streamlining match-day logistics and the spectator experience.
+
+🔗 **Live Demo:** [turnirandrej.vercel.app](https://turnirandrej.vercel.app)
 
 ---
 ![Project Screenshot](images/visitors.png)
+
 ## Features
 
-### ✅ Team Management
+### ✅ Team & Player Management
 - Add, edit, and delete futsal teams  
-- Assign players to teams with detailed player profiles (name, position, jersey number, etc.)
+- Assign players to teams with detailed player profiles (name, goals, matches etc.)
 
 ### ✅ Match Management
 - Create, update, delete, and view matches  
-- Filter matches by status: Scheduled, Playing, or Finished  
-- Start matches with configurable settings like:
+- Filter matches by status: `SCHEDULED`, `PLAYING`, or `FINISHED`  
+- Start matches with configurable settings:
   - Half-time duration  
   - Pause time between halves  
   - Timeout duration  
 
-### ✅ Live Match Tracking
-- Real-time stopwatch/timer for matches  
-- Live scoreboard view (for audience or projectors) on a separate screen  
-- Admin controls for starting/stopping timers and updating scores  
+### ✅ Real-Time Match Tracking (WebSockets)
+- **Live Spectator Updates:** Instant score, foul, timer, period, and match status updates pushed from Spring Boot to spectators via **STOMP over SockJS** (`/topic/playing-matches/{id}`)
+- **Visual & Audio Alerts:** Automatic highlight animation and goal sound notification triggered when a goal is scored
+- **Dual-Screen Control & Display:** Separate admin control panel (`ControlPanel`) and scoreboard/stopwatch display (`StopWatch`) synchronized locally via the `BroadcastChannel` API for zero-latency operation at the scorer's table
 
 ### ✅ Statistics & Analytics
-- Group-based statistics for teams (wins, losses, goals scored, goals conceded)  
+- Group-based standings for teams (wins, draws, losses, points, goals scored/conceded)  
 - Real-time and cumulative match stats  
-- Top 10 players leaderboard (based on goals)  
+- Top 10 scorers leaderboard  
 - Match history tracking for players and teams  
 
-### ✅ UX and Admin Tools
+### ✅ UX & Admin Tools
 - Intuitive admin panel for managing all data  
-- Smart match sorting 
-- Macedonian language support (MK localization)  
-- Mobile-friendly layout (planned)  
+- Smart match sorting  
+- Macedonian language support (MK localization)   
 
-### 🛠️ Planned & Advanced
-- Graphical dashboards for quick performance insights  
-- CI/CD integration with GitHub Actions  
+### 🛠️ Planned & Advanced  
 - Future UI improvements  
+
+---
+
+## 🏗️ Architecture Overview
+
+QuickKick separates **local scorer-table control** from **public real-time broadcasting**:
+
+1. **Scorer's Table (`ControlPanel` ↔ `StopWatch`):** Uses the browser's `BroadcastChannel` API for instant local synchronization without network latency.
+2. **Backend Persistence & Broadcasting:** Match events send REST requests to **Spring Boot**, which persists changes in **PostgreSQL** and broadcasts a lightweight `LiveMatchUpdateDto` to `/topic/playing-matches/{id}`.
+3. **Spectator View (`LiveMatchStatistics`):** Loads initial match state via REST and subscribes to the STOMP WebSocket topic for real-time updates with automatic reconnection.
 
 ---
 
 ## 🧱 Tech Stack
 
-- **Frontend:** React  
-- **Backend:** Java Spring Boot  
+- **Frontend:** React, React Router, Axios, `@stomp/stompjs`, `sockjs-client`, CSS  
+- **Backend:** Java, Spring Boot, Spring Security, Spring Data JPA, Spring WebSocket (STOMP/SockJS)  
 - **Database:** PostgreSQL  
-- **Styling:** CSS  
+- **Hosting:** Vercel (Frontend), Render (Backend)  
 
 ---
 
@@ -56,22 +67,27 @@ It was developed specifically for organizing and supporting the **Memorial Futsa
 
 ### Backend
 
-1. Clone the repository:  
+1. Clone the repository:
    ```bash
-   git clone https://github.com/nikol4e2/QuickKickApp.git
-   
-  - Open the pom.xml and start the project
-  - Make sure PostgreSQL is set up and configured properly.
+   git clone [https://github.com/nikol4e2/QuickKickApp.git](https://github.com/nikol4e2/QuickKickApp.git)
+   cd QuickKickApp
+   ```
+2. Make sure PostgreSQL is set up and configured in `src/main/resources/application.properties`.
+3. Open `pom.xml` in your IDE and run the Spring Boot application (or run `mvn spring-boot:run`).
+   The backend starts on `http://localhost:8080` with the WebSocket endpoint at `/ws`.
 
 ### Frontend
 
-
- - Navigate to the frontend directory: ```bash
-
-       cd frontend
- - Install dependencies: ```bash
-
-        npm install
- - Start the frontend: ```bash
-
-       npm start
+1. Navigate to the frontend directory:
+   ```bash
+   cd frontend
+   ```
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+3. Start the frontend:
+   ```bash
+   npm start
+   ```
+   The frontend runs on `http://localhost:3000`.
